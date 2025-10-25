@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>子ウィンドウ</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; padding: 20px; }
+      .row { margin-block: 12px; }
+      input[type="text"] { width: 100%; max-width: 420px; padding: 8px; font-size: 16px; }
+      button { margin-right: 8px; }
+      #status { color: #555; font-size: 0.9em; }
+    </style>
+  </head>
+  <body>
+    <h1>子ウィンドウ</h1>
+    <div class="row">
+      <input id="valueInput" type="text" placeholder="親画面へ送る値を入力" />
+    </div>
+    <div class="row">
+      <button id="send">送信</button>
+      <button id="sendClose">送信して閉じる</button>
+    </div>
+    <div id="status" class="row"></div>
+
+    <script>
+      const input = document.getElementById('valueInput');
+      const statusEl = document.getElementById('status');
+      const sendBtn = document.getElementById('send');
+      const sendCloseBtn = document.getElementById('sendClose');
+
+      function updateStatus(msg) {
+        statusEl.textContent = msg;
+      }
+
+      function sendValue(closeAfter = false) {
+        const value = input.value;
+
+        if (!window.opener || window.opener.closed) {
+          updateStatus('親ウィンドウが見つかりません。親から開いてください。');
+          return;
+        }
+
+        if (typeof window.opener.receiveFromChild === 'function') {
+          try {
+            window.opener.receiveFromChild(value);
+            updateStatus('親関数を呼び出しました');
+            if (closeAfter) {
+              window.close();
+            }
+          } catch (e) {
+            console.error(e);
+            updateStatus('親関数の呼び出しでエラーが発生しました');
+          }
+        } else {
+          updateStatus('親ウィンドウに受け取り関数が見つかりません');
+        }
+      }
+
+      sendBtn.addEventListener('click', () => sendValue(false));
+      sendCloseBtn.addEventListener('click', () => sendValue(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') sendValue(false);
+      });
+
+      window.addEventListener('load', () => {
+        input.focus();
+        if (!window.opener || window.opener.closed) {
+          updateStatus('このウィンドウは単独で開かれています（親なし）');
+        }
+      });
+    </script>
+  </body>
+  </html>

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>親ウィンドウ</title>
+    <meta name="description" content="共通子画面から親の複数項目へ反映するデモ" />
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif; padding: 24px; }
+      .row { margin-block: 12px; }
+      .field-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+      label { min-width: 64px; }
+      input[type="text"] { width: 260px; padding: 6px; font-size: 16px; }
+      button { margin-right: 8px; }
+      #status { color: #555; }
+    </style>
+  </head>
+  <body>
+    <h1>親ウィンドウ</h1>
+    <div class="row field-row">
+      <label for="fieldA">項目A</label>
+      <input id="fieldA" type="text" placeholder="A の値" />
+      <button class="openChildBtn" data-target="fieldA">子画面で選択</button>
+    </div>
+    <div class="row field-row">
+      <label for="fieldB">項目B</label>
+      <input id="fieldB" type="text" placeholder="B の値" />
+      <button class="openChildBtn" data-target="fieldB">子画面で選択</button>
+    </div>
+    <div class="row field-row">
+      <label for="fieldC">項目C</label>
+      <input id="fieldC" type="text" placeholder="C の値" />
+      <button class="openChildBtn" data-target="fieldC">子画面で選択</button>
+    </div>
+    <div class="row">
+      <button id="closeChild" disabled>子画面を閉じる</button>
+    </div>
+    <div id="status" class="row">（未受信）</div>
+
+    <script>
+      let childWindow = null;
+      let activeTarget = null; // 現在反映対象の input 要素
+
+      const closeBtn = document.getElementById('closeChild');
+      const statusEl = document.getElementById('status');
+      const openButtons = document.querySelectorAll('.openChildBtn');
+
+      function setStatus(msg) {
+        statusEl.textContent = msg;
+      }
+
+      function openChildFor(targetId) {
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+        activeTarget = targetEl;
+        const features = [
+          'popup=yes',
+          'width=520',
+          'height=420',
+          'resizable=yes'
+        ].join(',');
+        // 既存の子ウィンドウを再利用（同じ名前）
+        childWindow = window.open('subwindow.html', 'subwindow', features);
+        if (childWindow) {
+          closeBtn.disabled = false;
+          childWindow.focus();
+          setStatus(`子画面を開きました（対象: ${targetId}）`);
+        }
+      }
+
+      function closeChild() {
+        if (childWindow && !childWindow.closed) {
+          childWindow.close();
+        }
+        childWindow = null;
+        closeBtn.disabled = true;
+        setStatus('子画面を閉じました');
+      }
+
+      openButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.target;
+          openChildFor(targetId);
+        });
+      });
+      closeBtn.addEventListener('click', closeChild);
+
+      // 子画面から直接呼び出される受け取り関数
+      function receiveFromChild(value) {
+        const text = (typeof value === 'string') ? value : '';
+        if (activeTarget) {
+          activeTarget.value = text;
+          setStatus(`"${activeTarget.id}" に値を反映しました`);
+        } else {
+          setStatus('反映対象が選択されていません');
+        }
+      }
+
+      // グローバルに公開（window.opener.receiveFromChild で呼び出される）
+      window.receiveFromChild = receiveFromChild;
+
+      window.addEventListener('beforeunload', () => {
+        if (childWindow && !childWindow.closed) {
+          childWindow.close();
+        }
+      });
+    </script>
+  </body>
+</html>
